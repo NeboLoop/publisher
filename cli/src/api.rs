@@ -315,20 +315,12 @@ pub async fn update_manifest(
     id: &str,
     manifest_content: &str,
     version: &str,
-    description: &str,
     visibility: Option<&str>,
 ) -> Result<()> {
     let (client, token) = authenticated_client().await?;
     let base = base_url();
 
-    let mut body = serde_json::json!({
-        "manifestContent": manifest_content,
-        "version": version,
-        "description": description,
-    });
-    if let Some(visibility) = visibility {
-        body["visibility"] = serde_json::Value::String(visibility.to_string());
-    }
+    let body = manifest_update_body(manifest_content, version, visibility);
 
     let resp = client
         .put(format!("{base}/developer/apps/{id}"))
@@ -344,6 +336,24 @@ pub async fn update_manifest(
     }
 
     Ok(())
+}
+
+/// The body of an update to an item you already published. It carries no
+/// description: the listing's description is written when the item is
+/// created and edited on the listing after that, so a republish keeps it.
+fn manifest_update_body(
+    manifest_content: &str,
+    version: &str,
+    visibility: Option<&str>,
+) -> serde_json::Value {
+    let mut body = serde_json::json!({
+        "manifestContent": manifest_content,
+        "version": version,
+    });
+    if let Some(visibility) = visibility {
+        body["visibility"] = serde_json::Value::String(visibility.to_string());
+    }
+    body
 }
 
 /// Create a collection (a bundle of existing artifacts). Returns its ID.
@@ -746,6 +756,18 @@ mod tests {
         ] {
             assert!(!app.ships(rel), "{rel} stays home");
         }
+    }
+
+    /// A republish never sends a description, so the listing's own text stays.
+    #[test]
+    fn an_update_keeps_the_listing_description() {
+        let body = manifest_update_body("---\nname: x\n---", "1.2.3", Some("public"));
+        assert!(body.get("description").is_none());
+        assert_eq!(body["version"], "1.2.3");
+        assert_eq!(body["visibility"], "public");
+        assert!(manifest_update_body("m", "1.0.0", None)
+            .get("visibility")
+            .is_none());
     }
 
     #[test]

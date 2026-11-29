@@ -100,17 +100,13 @@ async fn upsert(
     visibility: Option<&str>,
     manifest: &str,
 ) -> Result<Upserted> {
-    // Every publish submits (finalize), so the hub's submit rule applies to
-    // every visibility. Checked before anything is uploaded.
-    if let Some(problem) = description_problem(description) {
-        bail!("{problem}");
-    }
     match api::find_artifact(name, artifact_type).await? {
         Some(existing) => {
             println!("Updating {artifact_type}: {name} -> v{version}");
             // The version is set before any upload: uploads are recorded
-            // under the item's current version.
-            api::update_manifest(&existing.id, manifest, version, description, visibility).await?;
+            // under the item's current version. The description is the
+            // listing's own after the item is created: an update keeps it.
+            api::update_manifest(&existing.id, manifest, version, visibility).await?;
             println!("  Artifact ID: {}", existing.id);
             Ok(Upserted {
                 id: existing.id,
@@ -119,6 +115,12 @@ async fn upsert(
             })
         }
         None => {
+            // Every publish submits (finalize), so the hub's submit rule
+            // applies to the description a new item is created with.
+            // Checked before anything is uploaded.
+            if let Some(problem) = description_problem(description) {
+                bail!("{problem}");
+            }
             println!("Creating {artifact_type}: {name}");
             let id = api::create_artifact(
                 account_id,
@@ -418,7 +420,7 @@ async fn publish_plugin(dir: &Path, account_id: &str, visibility: Option<&str>) 
         first = false;
     }
 
-    apply_listing(dir, &item.id, &name, None).await?;
+    apply_listing(dir, &item.id, &name, plugin_title(&plugin_json)).await?;
     finalize(
         &item.id,
         &name,
@@ -709,6 +711,12 @@ fn clean_display_name(name: &str, title: Option<&str>) -> String {
         .join(" ")
 }
 
+/// A plugin's listing title: plugin.json `name` when it is set beside a
+/// `slug` ("HubSpot" for slug "hubspot"). None leaves the slug-derived name.
+fn plugin_title(plugin_json: &serde_json::Value) -> Option<&str> {
+    plugin_json.get("name").and_then(|v| v.as_str())
+}
+
 /// Read the marketplace long description from LISTING.md (the publisher's
 /// human "What it does" body), stripping YAML frontmatter if present. Returns
 /// None when there's no LISTING.md. This is separate from SKILL.md, which is
@@ -958,6 +966,20 @@ mod tests {
         );
         // Blank title falls back to derivation.
         assert_eq!(clean_display_name("nebo-design", Some("  ")), "Nebo Design");
+    }
+
+    #[test]
+    fn plugin_listing_title_is_plugin_json_name() {
+        let named = serde_json::json!({"slug": "hubspot", "name": "HubSpot"});
+        assert_eq!(
+            clean_display_name("hubspot", plugin_title(&named)),
+            "HubSpot"
+        );
+        let unnamed = serde_json::json!({"slug": "rent-cast"});
+        assert_eq!(
+            clean_display_name("rent-cast", plugin_title(&unnamed)),
+            "Rent Cast"
+        );
     }
 
     #[test]
