@@ -72,12 +72,14 @@ Each release also has the skill as `neboai-skill.tar.gz`.
 neboai auth login
 ```
 
-Opens your browser to sign in with your NeboAI account. Any account works: there is no fee, no developer-account step and no verification. Your publisher account (`@your-handle`) is set up for free the first time you sign in or publish. `neboai publish` also starts sign-in by itself if you haven't signed in yet.
+Opens your browser to sign in with your NeboAI account: click **Sign in** there to finish. Any account works: there is no fee, no developer-account step and no verification. Your publisher account (`@your-handle`) is set up for free the first time you sign in or publish. `neboai publish` also starts sign-in by itself if you haven't signed in yet.
 
 ```bash
 neboai auth status    # signed in? which handle?
 neboai auth logout
 ```
+
+`neboai auth logout` signs you out on this computer at once and ends that sign-in at NeboAI. If NeboAI can't be reached, the sign-in there is ended the next time you run `neboai`. Signing in again (`neboai auth login` while signed in) ends the sign-in it replaces the same way, once the new one is saved.
 
 ## In a chat app: the NeboAI MCP connector
 
@@ -136,7 +138,7 @@ neboai binaries list <id>
 neboai binaries delete <item-id> <binary-id>
 ```
 
-Credentials are saved in your user config folder (`~/Library/Application Support/neboai/credentials.json` on macOS, `~/.config/neboai/credentials.json` on Linux, `%APPDATA%\neboai\credentials.json` on Windows). `NEBOAI_BASE_URL` points the CLI at another API (for local development).
+Credentials are saved in your user config folder (`~/Library/Application Support/neboai/credentials.json` on macOS, `~/.config/neboai/credentials.json` on Linux, `%APPDATA%\neboai\credentials.json` on Windows). Beside it, `pending-sign-outs.json` holds a sign-in still to be ended at NeboAI, until NeboAI can be reached. `NEBOAI_BASE_URL` points the CLI at another API (for local development).
 
 ## Build from source
 
