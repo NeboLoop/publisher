@@ -79,7 +79,7 @@ neboai auth status    # signed in? which handle?
 neboai auth logout
 ```
 
-`neboai auth logout` signs you out on this computer at once and ends that sign-in at NeboAI. If NeboAI can't be reached, the sign-in there is ended the next time you run `neboai`. Signing in again (`neboai auth login` while signed in) ends the sign-in it replaces the same way, once the new one is saved.
+`neboai auth logout` signs you out on this computer at once and ends that sign-in at NeboAI. If NeboAI can't be reached, the sign-in there is ended the next time you run `neboai`. Signing in again (`neboai auth login` while signed in) ends the sign-in it replaces the same way, once the new one is saved. A sign-in made before December 23, 2026 rests on the browser sign-in that approved it, so NeboAI ends it when you sign out of NeboAI in that browser.
 
 ## In a chat app: the NeboAI MCP connector
 

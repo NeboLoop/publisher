@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use std::time::Duration;
 
 const AUTH_URL: &str = "https://neboai.com/oauth/authorize";
@@ -23,11 +23,15 @@ const NEBOAI_WAIT: Duration = Duration::from_secs(5);
 /// 2026-12-24T00:00:00Z. NeboAI gives every CLI sign-in a sign-in of its own
 /// from 2026-12-23 on. A token issued before names the browser sign-in that
 /// approved it, which signing out of the CLI cannot end, so it is refreshed
-/// once ([`SignIn::token`]).
+/// once ([`SignIn::token`]): the sign-in the CLI holds from then on is its
+/// own, which `neboai auth logout` ends. The token from before still names
+/// the browser's sign-in, and NeboAI ends it when that browser signs out; a
+/// refresh at the logout would change nothing for it.
 const OWN_SIGN_IN_SINCE: i64 = 1_798_070_400;
 
-/// Whether this run already asked NeboAI for that one refresh.
-static REFRESH_ASKED: AtomicBool = AtomicBool::new(false);
+/// The sign-ins (their folders) this run already asked NeboAI for that one
+/// refresh ([`SignIn::refresh_asked_now`]).
+static REFRESH_ASKED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Credentials {
@@ -225,13 +229,24 @@ impl SignIn {
         }
 
         if issued_at(&creds.access_token).is_some_and(|iat| iat < OWN_SIGN_IN_SINCE)
-            && !REFRESH_ASKED.swap(true, Ordering::SeqCst)
+            && self.refresh_asked_now()
         {
             if let Some(token) = self.refresh(&creds).await {
                 return Ok(token);
             }
         }
         Ok(creds.access_token)
+    }
+
+    /// `true` the first time this run asks for this sign-in's one refresh,
+    /// `false` from then on.
+    fn refresh_asked_now(&self) -> bool {
+        let mut asked = REFRESH_ASKED.lock().unwrap_or_else(|p| p.into_inner());
+        if asked.contains(&self.dir) {
+            return false;
+        }
+        asked.push(self.dir.clone());
+        true
     }
 
     /// One refresh with the refresh token held, its answer saved. `None`: no
@@ -687,6 +702,22 @@ mod tests {
             (new, Some("r2"))
         );
         let _ = std::fs::remove_dir_all(&here.dir);
+    }
+
+    #[tokio::test]
+    async fn each_sign_in_is_refreshed_once_whatever_else_ran() {
+        let old = jwt(serde_json::json!({"ownerId": "o1", "iat": 1_798_000_000}));
+        let new = jwt(serde_json::json!({"ownerId": "o1", "iat": 1_798_100_000}));
+        let answer = serde_json::json!({"access_token": new, "refresh_token": "r2"});
+        for name in ["refresh-first", "refresh-second"] {
+            let (url, asked) = neboai(vec![200], (200, answer.to_string()));
+            let here = sign_in_at(name, &url);
+            here.save(&held(&old)).unwrap();
+
+            assert_eq!(here.token().await.unwrap(), new, "{name}: refreshed");
+            assert_eq!(asked.lock().unwrap().len(), 1, "{name}: one refresh");
+            let _ = std::fs::remove_dir_all(&here.dir);
+        }
     }
 
     #[tokio::test]
