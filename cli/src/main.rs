@@ -95,6 +95,9 @@ enum BinariesAction {
 async fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
 
+    // A sign-in this computer left that NeboAI could not end then is ended now.
+    auth::send_pending_sign_outs().await;
+
     match cli.command {
         Commands::Auth { action } => match action {
             AuthAction::Login => auth::login().await?,

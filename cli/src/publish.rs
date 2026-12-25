@@ -143,7 +143,11 @@ async fn upsert(
     }
 }
 
-async fn publish_collection(dir: &Path, account: &api::Account, visibility: Option<&str>) -> Result<()> {
+async fn publish_collection(
+    dir: &Path,
+    account: &api::Account,
+    visibility: Option<&str>,
+) -> Result<()> {
     let visibility = visibility.unwrap_or(NEW_VISIBILITY);
     // A collection bundles existing artifacts. collection.json carries the
     // metadata plus an `items` array of {targetId, targetType}.

@@ -16,7 +16,7 @@ triggers:
   - nebo marketplace
 metadata:
   author: neboai
-  version: "0.3.2"
+  version: "0.3.3"
 ---
 # NeboAI — From Idea to Marketplace
 
@@ -967,7 +967,7 @@ The CLI:
 
 **Listing:** the CLI also sets the marketplace listing automatically — a clean Title Case display name (from the frontmatter `title:`, else derived from the lowercase id) and, if a `LISTING.md` is present, the long "What it does" description. See the Marketplace Listing section.
 
-If the CLI is missing, install it: `curl -fsSL https://raw.githubusercontent.com/NeboLoop/publisher/main/install.sh | bash` (Windows: `irm https://raw.githubusercontent.com/NeboLoop/publisher/main/install.ps1 | iex`). To sign in ahead of time: `neboai auth login`; `neboai auth status` shows the signed-in handle.
+If the CLI is missing, install it: `curl -fsSL https://raw.githubusercontent.com/NeboLoop/publisher/main/install.sh | bash` (Windows: `irm https://raw.githubusercontent.com/NeboLoop/publisher/main/install.ps1 | iex`). To sign in ahead of time: `neboai auth login` (the user clicks **Sign in** in the browser); `neboai auth status` shows the signed-in handle; `neboai auth logout` signs out on this computer and ends the sign-in at NeboAI.
 
 ### What to Tell the User
 
